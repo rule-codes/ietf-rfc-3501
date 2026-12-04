@@ -13,8 +13,8 @@ let package = Package(
     ],
     products: [
         .library(
-            name: "RFC 3501",
-            targets: ["RFC 3501"]
+            name: "IETF RFC 3501",
+            targets: ["IETF RFC 3501"]
         )
     ],
     traits: [
@@ -26,17 +26,17 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "RFC 3501",
+            name: "IETF RFC 3501",
             dependencies: [
                 .product(name: "IETF RFC", package: "ietf-rfc"),
                 .product(name: "Byte", package: "byte"),
             ]
         ),
         .testTarget(
-            name: "RFC 3501 Tests",
+            name: "IETF RFC 3501 Tests",
             dependencies: [
-                .target(name: "RFC 3501"),
-                .product(name: "Byte", package: "byte", condition: .when(traits: ["Coder"])),
+                .target(name: "IETF RFC 3501"),
+                .product(name: "Byte", package: "byte"),
             ]
         ),
     ],

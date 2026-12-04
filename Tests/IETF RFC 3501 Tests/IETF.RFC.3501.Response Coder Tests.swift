@@ -1,6 +1,6 @@
 #if Coder
     import Byte
-    import RFC_3501
+    import IETF_RFC_3501
     import Testing
 
     extension IETF.RFC.`3501`.Response {

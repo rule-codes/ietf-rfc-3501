@@ -1,6 +1,6 @@
 #if Coder
     import Byte
-    import RFC_3501
+    import IETF_RFC_3501
     import Testing
 
     extension `IETF.RFC.3501.Command Tests`.Test {
@@ -8,7 +8,7 @@
         @Suite
         struct `Edge Case` {}
 
-        static func line(_ command: IETF.RFC.`3501`.Command) throws -> String {
+        static func line(_ command: IETF.RFC.`3501`.Command) throws(IETF.RFC.`3501`.Command.Error) -> String {
             String(decoding: try [Byte](command, tag: IETF.RFC.`3501`.Tag(rawValue: "A1")).map(\.bitPattern), as: UTF8.self)
         }
     }
@@ -41,7 +41,7 @@
         @Test
         func `a UID search serializes its keys`() throws {
             let line = try `IETF.RFC.3501.Command Tests`.Test.line(
-                .search(uid: true, [.from("example.nl"), .since(IETF.RFC.`3501`.Date(year: 2024, month: 3, day: 1)), .not(.larger(1000))])
+                .search(uid: true, [.from("example.nl"), .since(IETF.RFC.`3501`.Date(year: 2024, month: .march, day: 1)), .not(.larger(1000))])
             )
 
             #expect(line == "A1 UID SEARCH FROM example.nl SINCE 1-Mar-2024 NOT LARGER 1000\r\n")

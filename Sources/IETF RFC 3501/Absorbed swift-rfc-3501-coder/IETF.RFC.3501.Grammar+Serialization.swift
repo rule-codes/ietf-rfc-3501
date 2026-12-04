@@ -1,17 +1,18 @@
 #if Coder
     extension IETF.RFC.`3501`.Grammar {
 
-        static let atomSpecials: Set<Character> = ["(", ")", "{", " ", "%", "*", "\"", "\\", "]"]
+        /// The bytes of `atom-specials` other than CTL: `(`, `)`, `{`, SP, `%`, `*`, DQUOTE, `\`, `]`.
+        static let atomSpecials: Set<UInt8> = [0x28, 0x29, 0x7B, 0x20, 0x25, 0x2A, 0x22, 0x5C, 0x5D]
 
         static func astring(_ value: String, wildcards: Bool = false) throws(IETF.RFC.`3501`.Command.Error) -> String {
-            guard value.unicodeScalars.allSatisfy({ $0.value >= 0x01 && $0.value <= 0x7F && $0 != "\r" && $0 != "\n" }) else {
+            guard value.utf8.allSatisfy({ $0 >= 0x01 && $0 <= 0x7F && $0 != 0x0D && $0 != 0x0A }) else {
                 throw .unquotable(value)
             }
             let isAtom =
                 !value.isEmpty
-                && value.allSatisfy { character in
-                    guard let scalar = character.unicodeScalars.first, scalar.value > 0x1F, scalar.value != 0x7F else { return false }
-                    return wildcards && (character == "%" || character == "*") || !atomSpecials.contains(character)
+                && value.utf8.allSatisfy { byte in
+                    guard byte > 0x1F, byte != 0x7F else { return false }
+                    return wildcards && (byte == 0x25 || byte == 0x2A) || !atomSpecials.contains(byte)
                 }
             return isAtom ? value : quoted(value)
         }
@@ -23,10 +24,8 @@
                 } + "\""
         }
 
-        static let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
         static func date(_ date: IETF.RFC.`3501`.Date) -> String {
-            "\(date.day)-\(months[max(1, min(12, date.month)) - 1])-\(date.year)"
+            "\(date.day)-\(date.month.abbreviation)-\(date.year)"
         }
 
         static func sequence(_ set: IETF.RFC.`3501`.SequenceSet) -> String {
@@ -100,7 +99,7 @@
                     + (pattern.isEmpty ? "\"\"" : try astring(pattern, wildcards: true))
 
             case .examine(let mailbox):
-                return "EXAMINE " + (try astring(mailbox.rawValue))
+                return "EXAMINE " + (try mailbox.serialized())
 
             case .search(let uid, let keys):
                 let criteria = try keys.map { (key: IETF.RFC.`3501`.Search.Key) throws(IETF.RFC.`3501`.Command.Error) -> String in try self.key(key) }

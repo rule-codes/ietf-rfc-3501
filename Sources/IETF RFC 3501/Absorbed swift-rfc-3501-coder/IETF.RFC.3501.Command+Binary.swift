@@ -4,11 +4,6 @@
     extension [Byte] {
 
         public init(_ command: IETF.RFC.`3501`.Command, tag: IETF.RFC.`3501`.Tag) throws(IETF.RFC.`3501`.Command.Error) {
-            guard !tag.rawValue.isEmpty,
-                tag.rawValue.unicodeScalars.allSatisfy({
-                    $0.value > 0x20 && $0.value < 0x7F && !"(){ %*\"\\]+".unicodeScalars.contains($0)
-                })
-            else { throw .unquotable("invalid tag") }
             if case .fetch(_, let sequence, let attributes) = command {
                 guard !sequence.ranges.isEmpty, !attributes.isEmpty else { throw .unquotable("empty FETCH") }
                 for attribute in attributes {
@@ -21,7 +16,7 @@
                     }
                 }
             }
-            let line = tag.rawValue + " " + (try IETF.RFC.`3501`.Grammar.command(command)) + "\r\n"
+            let line = (try tag.serialized()) + " " + (try IETF.RFC.`3501`.Grammar.command(command)) + "\r\n"
             guard !line.dropLast(2).contains(where: { $0 == "\r" || $0 == "\n" }) else {
                 throw .unquotable("embedded line break")
             }

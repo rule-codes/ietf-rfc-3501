@@ -1,4 +1,4 @@
-import RFC_3501
+import IETF_RFC_3501
 import Testing
 
 enum `IETF.RFC.3501.Command Tests` {}
@@ -33,5 +33,17 @@ extension `IETF.RFC.3501.Command Tests`.Test.Unit {
     func `a sequence set of numbers holds single ranges`() {
         #expect(IETF.RFC.`3501`.SequenceSet([4, 9]).ranges == [.init(lower: 4, upper: 4), .init(lower: 9, upper: 9)])
         #expect(IETF.RFC.`3501`.SequenceSet.all.ranges == [.init(lower: 1, upper: nil)])
+    }
+}
+
+extension `IETF.RFC.3501.Command Tests`.Test.Unit {
+
+    @Test
+    func `a month number is clamped to January through December`() {
+        #expect(IETF.RFC.`3501`.Date.Month(clamping: 0) == .january)
+        #expect(IETF.RFC.`3501`.Date.Month(clamping: 3) == .march)
+        #expect(IETF.RFC.`3501`.Date.Month(clamping: 13) == .december)
+        let abbreviations = IETF.RFC.`3501`.Date.Month.allCases.map(\.abbreviation)
+        #expect(abbreviations.joined(separator: " ") == "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec")
     }
 }
