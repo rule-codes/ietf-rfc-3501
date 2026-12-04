@@ -62,6 +62,7 @@
                     guard let escaped = current else { throw .malformed("unterminated quoted string") }
                     value.append(escaped)
                     position += 1
+
                 default:
                     value.append(byte)
                 }
@@ -87,6 +88,7 @@
             switch current {
             case 0x22: return try quoted()
             case 0x7B: return try literal()
+
             default:
                 let word = atom()
                 guard word.uppercased() == "NIL" else { throw .malformed("expected a string at \(position)") }
@@ -128,10 +130,13 @@
                     spaces()
                 }
                 position += 1
+
             case 0x22:
                 _ = try quoted()
+
             case 0x7B:
                 _ = try literal()
+
             default:
                 if atom().isEmpty { position += 1 }
             }

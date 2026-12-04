@@ -85,20 +85,27 @@
             switch command {
             case .capability:
                 return "CAPABILITY"
+
             case .noop:
                 return "NOOP"
+
             case .logout:
                 return "LOGOUT"
+
             case .login(let user, let password):
                 return "LOGIN " + (try astring(user)) + " " + (try astring(password))
+
             case .list(let reference, let pattern):
                 return "LIST " + (reference.isEmpty ? "\"\"" : try astring(reference)) + " "
                     + (pattern.isEmpty ? "\"\"" : try astring(pattern, wildcards: true))
+
             case .examine(let mailbox):
                 return "EXAMINE " + (try astring(mailbox.rawValue))
+
             case .search(let uid, let keys):
                 let criteria = try keys.map { (key: IETF.RFC.`3501`.Search.Key) throws(IETF.RFC.`3501`.Command.Error) -> String in try self.key(key) }
                 return (uid ? "UID " : "") + "SEARCH " + criteria.joined(separator: " ")
+
             case .fetch(let uid, let set, let attributes):
                 let items = attributes.map(attribute)
                 return (uid ? "UID " : "") + "FETCH " + sequence(set) + " "

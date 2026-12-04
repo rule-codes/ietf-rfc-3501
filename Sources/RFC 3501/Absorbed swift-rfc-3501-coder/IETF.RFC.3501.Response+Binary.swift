@@ -10,10 +10,12 @@
                 scanner.position += 1
                 scanner.spaces()
                 self = .continuation(scanner.rest())
+
             case 0x2A:
                 scanner.position += 1
                 try scanner.expect(0x20)
                 self = .untagged(try scanner.data())
+
             default:
                 let tag = scanner.atom()
                 guard !tag.isEmpty else { throw .malformed("missing tag") }
@@ -57,6 +59,7 @@
             case "UIDNEXT": code = .uidNext(try number())
             case "UNSEEN": code = .unseen(try number())
             case "CAPABILITY": code = .capability(atom(stoppingAt: [0x5D, 0x0D, 0x0A]).split(separator: " ").map(String.init))
+
             default:
                 let detail = atom(stoppingAt: [0x5D, 0x0D, 0x0A])
                 code = .other(detail.isEmpty ? name : name + " " + detail)
@@ -73,12 +76,16 @@
                 switch word.uppercased() {
                 case "OK", "NO", "BAD", "PREAUTH", "BYE":
                     return .condition(try condition(word))
+
                 case "CAPABILITY":
                     return .capability(rest().split(separator: " ").map(String.init))
+
                 case "FLAGS":
                     return .flags(try words())
+
                 case "LIST", "LSUB":
                     return .list(try list())
+
                 case "SEARCH":
                     let words = rest().split(separator: " ")
                     let numbers = words.compactMap { UInt32($0) }
@@ -86,6 +93,7 @@
                         throw .malformed("invalid SEARCH identifiers")
                     }
                     return .search(numbers)
+
                 default:
                     return .other(word + " " + rest())
                 }
@@ -97,9 +105,11 @@
             case "EXISTS": return .exists(number)
             case "RECENT": return .recent(number)
             case "EXPUNGE": return .expunge(number)
+
             case "FETCH":
                 spaces()
                 return .fetch(number, try items())
+
             default: return .other("\(number) \(word) " + rest())
             }
         }
@@ -135,18 +145,23 @@
                 if origin != nil { try expect(0x3E) }
                 try expect(0x20)
                 return .body(section, origin: origin, data: try nstring().map { $0.map(Byte.init(bitPattern:)) })
+
             case "UID":
                 try expect(0x20)
                 return .uid(try number())
+
             case "RFC822.SIZE":
                 try expect(0x20)
                 return .rfc822Size(try number())
+
             case "FLAGS":
                 try expect(0x20)
                 return .flags(try words())
+
             case "INTERNALDATE":
                 try expect(0x20)
                 return .internalDate(String(decoding: try quoted(), as: UTF8.self))
+
             default:
                 try expect(0x20)
                 return .other(name, try value().map(Byte.init(bitPattern:)))
@@ -161,9 +176,11 @@
             case "": section = .whole
             case "HEADER": section = .header
             case "TEXT": section = .text
+
             case "HEADER.FIELDS":
                 spaces()
                 section = .headerFields(try words())
+
             default:
                 throw .malformed("unsupported section \(name)")
             }
