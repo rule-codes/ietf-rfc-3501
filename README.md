@@ -1,6 +1,6 @@
 # ietf-rfc-3501
 
-Use this package when you need to write IMAP4rev1 command lines or read server responses yourself, for a client that reads mail without changing it. Start from `IETF.RFC.`3501`.Command` to build a command and `IETF.RFC.`3501`.Response` to read one, with `IETF.RFC.`3501`.Response.Stream` to split incoming bytes into responses. If you want a client that sends the commands, tags them and turns failures into errors for you, use swift-imap.
+Use this package when you need to write IMAP4rev1 command lines or read server responses yourself, for a client that reads mail without changing it. Start from `IETF.RFC.`3501`.Command` to build a command and `IETF.RFC.`3501`.Response` to read one, with `IETF.RFC.`3501`.Response.Stream` to split incoming bytes into responses. If you want a client that sends the commands, tags them and turns failures into errors for you, use imap.
 
 ## Laws
 
