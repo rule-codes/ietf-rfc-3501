@@ -1,6 +1,5 @@
 extension IETF.RFC.`3501`.Date {
 
-    /// A month of `date-month` (RFC 3501, section 9), numbered from 1 for January.
     public enum Month: Int, Sendable, Hashable, CaseIterable {
         case january = 1
         case february
@@ -19,7 +18,6 @@ extension IETF.RFC.`3501`.Date {
 
 extension IETF.RFC.`3501`.Date.Month {
 
-    /// The month numbered `number`, with a number below 1 taken as January and one above 12 as December.
     public init(clamping number: some BinaryInteger) {
         switch number {
         case ..<1: self = .january
@@ -31,7 +29,6 @@ extension IETF.RFC.`3501`.Date.Month {
 
 extension IETF.RFC.`3501`.Date.Month {
 
-    /// The month as `date-month` spells it: `Jan`, `Feb`, … `Dec`.
     public var abbreviation: String {
         switch self {
         case .january: "Jan"

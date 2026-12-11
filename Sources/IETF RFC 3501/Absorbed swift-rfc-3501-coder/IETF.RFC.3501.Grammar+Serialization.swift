@@ -1,7 +1,6 @@
 #if Coder
     extension IETF.RFC.`3501`.Grammar {
 
-        /// The bytes of `atom-specials` other than CTL: `(`, `)`, `{`, SP, `%`, `*`, DQUOTE, `\`, `]`.
         static let atomSpecials: Set<UInt8> = [0x28, 0x29, 0x7B, 0x20, 0x25, 0x2A, 0x22, 0x5C, 0x5D]
 
         static func astring(_ value: String, wildcards: Bool = false) throws(IETF.RFC.`3501`.Command.Error) -> String {
