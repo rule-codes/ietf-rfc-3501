@@ -15,14 +15,3 @@ extension IETF.RFC.`3501` {
         }
     }
 }
-
-extension IETF.RFC.`3501`.Date {
-    @available(
-        *,
-        deprecated,
-        message: "rewrite: IETF.RFC.`3501`.Date(year: $0, month: .init(clamping: $1), day: $2)"
-    )
-    public init(year: Int, month: Int, day: Int) {
-        self.init(year: year, month: Month(clamping: month), day: day)
-    }
-}
