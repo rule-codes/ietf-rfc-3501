@@ -160,7 +160,11 @@
 
             case "INTERNALDATE":
                 try expect(0x20)
-                return .internalDate(String(decoding: try quoted(), as: UTF8.self))
+                let text = String(decoding: try quoted(), as: UTF8.self)
+                guard let time = IETF.RFC.`3501`.Date.Time(parsing: text) else {
+                    throw .malformed("invalid INTERNALDATE \(text)")
+                }
+                return .internalDate(time)
 
             default:
                 try expect(0x20)

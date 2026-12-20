@@ -8,7 +8,7 @@ extension IETF.RFC.`3501`.Fetch {
 
         case flags([String])
 
-        case internalDate(String)
+        case internalDate(IETF.RFC.`3501`.Date.Time)
 
         case rfc822Size(UInt32)
 
