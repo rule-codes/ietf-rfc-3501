@@ -4,7 +4,16 @@
     extension IETF.RFC.`3501`.Response.Stream {
 
         public mutating func append(_ bytes: some Swift::Collection<Byte>) {
-            buffer.append(contentsOf: bytes.map(\.bitPattern))
+            if let array = bytes as? [Byte] {
+                append(array)
+            } else {
+                append(Array(bytes))
+            }
+        }
+
+        mutating func append(_ bytes: [Byte]) {
+            buffer.reserveCapacity(buffer.count + bytes.count)
+            for byte in bytes { buffer.append(byte.bitPattern) }
         }
 
         public mutating func next() -> [Byte]? {

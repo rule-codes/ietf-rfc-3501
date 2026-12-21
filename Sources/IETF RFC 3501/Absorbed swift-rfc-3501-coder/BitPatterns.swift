@@ -1,18 +1,46 @@
 #if Coder
     import Byte
 
+    struct BitPatterns: IteratorProtocol {
+
+        var base: IndexingIterator<ArraySlice<Byte>>
+    }
+
     extension IETF.RFC.`3501`.Response.Scanner {
 
-        init(_ bytes: [UInt8]) {
+        static let atomStops: Set<UInt8> = [0x20, 0x28, 0x29, 0x5B, 0x5D, 0x7B, 0x22, 0x0D, 0x0A]
+        static let astringStops: Set<UInt8> = [0x20, 0x28, 0x29, 0x7B, 0x22, 0x0D, 0x0A]
+        static let wordStops: Set<UInt8> = [0x20, 0x29, 0x0D, 0x0A]
+
+        init<Input: Swift::Collection<Byte>>(_ input: Input) {
+            let bytes = (input as? [Byte]) ?? Array(input)
             self.init(bytes: bytes, position: bytes.startIndex)
         }
 
+        func text(_ range: Range<Int>) -> String {
+            var result = ""
+            var iterator = BitPatterns(base: bytes[range].makeIterator())
+            var decoder = UTF8()
+            decoding: while true {
+                switch decoder.decode(&iterator) {
+                case .scalarValue(let scalar): result.unicodeScalars.append(scalar)
+                case .emptyInput: break decoding
+                case .error: result.unicodeScalars.append("\u{FFFD}")
+                }
+            }
+            return result
+        }
+
+        func copy(_ range: Range<Int>) -> [UInt8] {
+            bytes[range].map { $0.bitPattern }
+        }
+
         var isAtEnd: Bool {
-            position >= bytes.endIndex || bytes[position] == 0x0D || bytes[position] == 0x0A
+            position >= bytes.endIndex || bytes[position].bitPattern == 0x0D || bytes[position].bitPattern == 0x0A
         }
 
         var current: UInt8? {
-            position < bytes.endIndex ? bytes[position] : nil
+            position < bytes.endIndex ? bytes[position].bitPattern : nil
         }
 
         mutating func skip(_ byte: UInt8) -> Bool {
@@ -23,7 +51,7 @@
 
         mutating func expect(_ byte: UInt8) throws(IETF.RFC.`3501`.Response.Error) {
             guard skip(byte) else {
-                throw .malformed("expected \(Character(Unicode.Scalar(byte))) at \(position)")
+                throw .expected(byte, at: position)
             }
         }
 
@@ -31,17 +59,17 @@
             while current == 0x20 { position += 1 }
         }
 
-        mutating func atom(stoppingAt stops: Set<UInt8> = [0x20, 0x28, 0x29, 0x5B, 0x5D, 0x7B, 0x22, 0x0D, 0x0A]) -> String {
+        mutating func atom(stoppingAt stops: Set<UInt8> = Self.atomStops) -> String {
             let start = position
             while let byte = current, !stops.contains(byte) { position += 1 }
-            return String(decoding: bytes[start..<position], as: UTF8.self)
+            return text(start..<position)
         }
 
         mutating func number() throws(IETF.RFC.`3501`.Response.Error) -> UInt32 {
             let start = position
             while let byte = current, byte >= 0x30, byte <= 0x39 { position += 1 }
-            guard position > start, let value = UInt32(String(decoding: bytes[start..<position], as: UTF8.self)) else {
-                throw .malformed("expected a number at \(start)")
+            guard position > start, let value = UInt32(text(start..<position)) else {
+                throw .expectedNumber(at: start)
             }
             return value
         }
@@ -49,7 +77,7 @@
         mutating func rest() -> String {
             let start = position
             while !isAtEnd { position += 1 }
-            return String(decoding: bytes[start..<position], as: UTF8.self)
+            return text(start..<position)
         }
 
         mutating func quoted() throws(IETF.RFC.`3501`.Response.Error) -> [UInt8] {
@@ -81,7 +109,7 @@
             let end = position + Int(count)
             guard end <= bytes.endIndex else { throw .malformed("literal runs past the response") }
             defer { position = end }
-            return Array(bytes[position..<end])
+            return copy(position..<end)
         }
 
         mutating func nstring() throws(IETF.RFC.`3501`.Response.Error) -> [UInt8]? {
@@ -91,7 +119,7 @@
 
             default:
                 let word = atom()
-                guard word.uppercased() == "NIL" else { throw .malformed("expected a string at \(position)") }
+                guard word.uppercased() == "NIL" else { throw .expectedString(at: position) }
                 return nil
             }
         }
@@ -100,7 +128,7 @@
             switch current {
             case 0x22: return try quoted()
             case 0x7B: return try literal()
-            default: return Array(atom(stoppingAt: [0x20, 0x28, 0x29, 0x7B, 0x22, 0x0D, 0x0A]).utf8)
+            default: return Array(atom(stoppingAt: Self.astringStops).utf8)
             }
         }
 
@@ -110,7 +138,7 @@
             spaces()
             while current != 0x29 {
                 guard current != nil, !isAtEnd else { throw .malformed("unterminated list") }
-                words.append(atom(stoppingAt: [0x20, 0x29, 0x0D, 0x0A]))
+                words.append(atom(stoppingAt: Self.wordStops))
                 spaces()
             }
             try expect(0x29)
@@ -140,7 +168,12 @@
             default:
                 if atom().isEmpty { position += 1 }
             }
-            return Array(bytes[start..<position])
+            return copy(start..<position)
         }
+    }
+
+    extension BitPatterns {
+
+        mutating func next() -> UInt8? { base.next()?.bitPattern }
     }
 #endif

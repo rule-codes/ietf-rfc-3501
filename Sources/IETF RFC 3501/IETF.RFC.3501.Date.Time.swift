@@ -31,26 +31,70 @@ extension IETF.RFC.`3501`.Date {
 extension IETF.RFC.`3501`.Date.Time {
 
     public init?(parsing text: some StringProtocol) {
-        let fields = text.split(separator: " ", omittingEmptySubsequences: true)
-        guard fields.count == 3 else { return nil }
-        let parts = fields[0].split(separator: "-", omittingEmptySubsequences: false)
-        let clock = fields[1].split(separator: ":", omittingEmptySubsequences: false)
-        let offset = fields[2]
-        guard parts.count == 3, clock.count == 3, offset.count == 5,
-            let day = Int(parts[0]), let year = Int(parts[2]),
-            let month = IETF.RFC.`3501`.Date.Month.allCases.first(where: {
-                $0.abbreviation.lowercased() == parts[1].lowercased()
-            }),
-            let hour = Int(clock[0]), let minute = Int(clock[1]), let second = Int(clock[2]),
-            let sign = offset.first, sign == "+" || sign == "-",
-            let hours = Int(offset.dropFirst().prefix(2)), let minutes = Int(offset.suffix(2))
-        else { return nil }
+        let utf8 = text.utf8
+        var index = utf8.startIndex
+
+        func skipSpaces() {
+            while index < utf8.endIndex, utf8[index] == 0x20 { index = utf8.index(after: index) }
+        }
+
+        func number(until stop: UInt8) -> Int? {
+            var value = 0
+            var count = 0
+            while index < utf8.endIndex, utf8[index] != stop {
+                let digit = Int(utf8[index]) - 0x30
+                guard digit >= 0, digit <= 9, count < 18 else { return nil }
+                value = value * 10 + digit
+                count += 1
+                index = utf8.index(after: index)
+            }
+            guard count > 0, index < utf8.endIndex else { return nil }
+            index = utf8.index(after: index)
+            return value
+        }
+
+        func lowercase(_ byte: UInt8) -> UInt8 { byte >= 0x41 && byte <= 0x5A ? byte + 0x20 : byte }
+
+        skipSpaces()
+        guard let day = number(until: 0x2D) else { return nil }
+        var month: IETF.RFC.`3501`.Date.Month?
+        for candidate in 1...12 {
+            guard let value = IETF.RFC.`3501`.Date.Month(rawValue: candidate) else { continue }
+            var cursor = index
+            var matches = true
+            for expected in value.abbreviation.utf8 {
+                guard cursor < utf8.endIndex, lowercase(utf8[cursor]) == lowercase(expected) else {
+                    matches = false
+                    break
+                }
+                cursor = utf8.index(after: cursor)
+            }
+            if matches, cursor < utf8.endIndex, utf8[cursor] == 0x2D {
+                month = value
+                index = utf8.index(after: cursor)
+                break
+            }
+        }
+        guard let month, let year = number(until: 0x20) else { return nil }
+        skipSpaces()
+        guard let hour = number(until: 0x3A), let minute = number(until: 0x3A), let second = number(until: 0x20) else { return nil }
+        skipSpaces()
+        guard utf8.distance(from: index, to: utf8.endIndex) == 5, utf8[index] == 0x2B || utf8[index] == 0x2D else { return nil }
+        let negative = utf8[index] == 0x2D
+        index = utf8.index(after: index)
+        var zoneDigits = 0
+        while index < utf8.endIndex {
+            let digit = Int(utf8[index]) - 0x30
+            guard digit >= 0, digit <= 9 else { return nil }
+            zoneDigits = zoneDigits * 10 + digit
+            index = utf8.index(after: index)
+        }
         self.init(
             date: .init(year: year, month: month, day: day),
             hour: hour,
             minute: minute,
             second: second,
-            zone: (sign == "-" ? -1 : 1) * (hours * 60 + minutes)
+            zone: (negative ? -1 : 1) * (zoneDigits / 100 * 60 + zoneDigits % 100)
         )
     }
 }
@@ -58,13 +102,28 @@ extension IETF.RFC.`3501`.Date.Time {
 extension IETF.RFC.`3501`.Date.Time: CustomStringConvertible {
 
     public var description: String {
-        func pad(_ value: Int, _ width: Int, _ fill: Character = "0") -> String {
+        func pad(_ value: Int, _ width: Int, _ fill: Character, into result: inout String) {
             let digits = String(value)
-            return String(repeating: fill, count: max(0, width - digits.count)) + digits
+            for _ in digits.utf8.count..<max(digits.utf8.count, width) { result.append(fill) }
+            result.append(digits)
         }
+        var result = ""
+        result.reserveCapacity(26)
+        pad(date.day, 2, " ", into: &result)
+        result.append("-")
+        result.append(date.month.abbreviation)
+        result.append("-")
+        pad(date.year, 4, "0", into: &result)
+        result.append(" ")
+        pad(hour, 2, "0", into: &result)
+        result.append(":")
+        pad(minute, 2, "0", into: &result)
+        result.append(":")
+        pad(second, 2, "0", into: &result)
+        result.append(zone < 0 ? " -" : " +")
         let magnitude = abs(zone)
-        return "\(pad(date.day, 2, " "))-\(date.month.abbreviation)-\(pad(date.year, 4)) "
-            + "\(pad(hour, 2)):\(pad(minute, 2)):\(pad(second, 2)) "
-            + "\(zone < 0 ? "-" : "+")\(pad(magnitude / 60, 2))\(pad(magnitude % 60, 2))"
+        pad(magnitude / 60, 2, "0", into: &result)
+        pad(magnitude % 60, 2, "0", into: &result)
+        return result
     }
 }

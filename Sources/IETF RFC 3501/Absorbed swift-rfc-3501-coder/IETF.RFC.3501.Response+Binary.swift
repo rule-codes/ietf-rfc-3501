@@ -4,7 +4,7 @@
     extension IETF.RFC.`3501`.Response {
 
         public init<Bytes: Swift::Collection>(binary input: Bytes) throws(IETF.RFC.`3501`.Response.Error) where Bytes.Element == Byte {
-            var scanner = IETF.RFC.`3501`.Response.Scanner(input.map(\.bitPattern))
+            var scanner = IETF.RFC.`3501`.Response.Scanner(input)
             switch scanner.current {
             case 0x2B:
                 scanner.position += 1
@@ -27,6 +27,9 @@
 
     extension IETF.RFC.`3501`.Response.Scanner {
 
+        static let codeNameStops: Set<UInt8> = [0x20, 0x5D, 0x0D, 0x0A]
+        static let codeDetailStops: Set<UInt8> = [0x5D, 0x0D, 0x0A]
+
         static func status(_ word: String) -> IETF.RFC.`3501`.Response.Status? {
             switch word.uppercased() {
             case "OK": .ok
@@ -48,7 +51,7 @@
 
         mutating func code() throws(IETF.RFC.`3501`.Response.Error) -> IETF.RFC.`3501`.Response.Code {
             try expect(0x5B)
-            let name = atom(stoppingAt: [0x20, 0x5D, 0x0D, 0x0A]).uppercased()
+            let name = atom(stoppingAt: Self.codeNameStops).uppercased()
             spaces()
             let code: IETF.RFC.`3501`.Response.Code
             switch name {
@@ -58,10 +61,10 @@
             case "UIDVALIDITY": code = .uidValidity(try number())
             case "UIDNEXT": code = .uidNext(try number())
             case "UNSEEN": code = .unseen(try number())
-            case "CAPABILITY": code = .capability(atom(stoppingAt: [0x5D, 0x0D, 0x0A]).split(separator: " ").map(String.init))
+            case "CAPABILITY": code = .capability(atom(stoppingAt: Self.codeDetailStops).split(separator: " ").map(String.init))
 
             default:
-                let detail = atom(stoppingAt: [0x5D, 0x0D, 0x0A])
+                let detail = atom(stoppingAt: Self.codeDetailStops)
                 code = .other(detail.isEmpty ? name : name + " " + detail)
             }
             while let byte = current, byte != 0x5D, !isAtEnd { position += 1 }
@@ -174,7 +177,7 @@
 
         mutating func section() throws(IETF.RFC.`3501`.Response.Error) -> IETF.RFC.`3501`.Fetch.Section {
             try expect(0x5B)
-            let name = atom(stoppingAt: [0x20, 0x5D, 0x0D, 0x0A]).uppercased()
+            let name = atom(stoppingAt: Self.codeNameStops).uppercased()
             let section: IETF.RFC.`3501`.Fetch.Section
             switch name {
             case "": section = .whole

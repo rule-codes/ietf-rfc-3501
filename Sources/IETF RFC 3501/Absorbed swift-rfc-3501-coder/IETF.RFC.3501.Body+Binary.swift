@@ -3,7 +3,7 @@
 
     extension IETF.RFC.`3501`.Body {
         public init<Bytes: Swift::Collection>(binary input: Bytes) throws(IETF.RFC.`3501`.Response.Error) where Bytes.Element == Byte {
-            var scanner = IETF.RFC.`3501`.Response.Scanner(input.map(\.bitPattern))
+            var scanner = IETF.RFC.`3501`.Response.Scanner(input)
             self = try scanner.body(depth: 0)
             scanner.spaces()
             guard scanner.isAtEnd else { throw .malformed("trailing body structure") }
