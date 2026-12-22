@@ -8,3 +8,5 @@ extension IETF.RFC.`3501`.Response {
         case expectedString(at: Int)
     }
 }
+
+extension IETF.RFC.`3501`.Response.Error: Swift.Hashable {}

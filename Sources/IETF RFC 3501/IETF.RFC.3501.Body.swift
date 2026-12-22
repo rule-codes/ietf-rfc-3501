@@ -14,3 +14,5 @@ extension IETF.RFC.`3501` {
         }
     }
 }
+
+extension IETF.RFC.`3501`.Body: Swift.Hashable {}

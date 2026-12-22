@@ -5,3 +5,5 @@ extension IETF.RFC.`3501`.Command {
         case unquotable(String)
     }
 }
+
+extension IETF.RFC.`3501`.Command.Error: Swift.Hashable {}

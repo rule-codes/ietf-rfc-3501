@@ -42,6 +42,20 @@
         }
 
         @Test
+        func `an untagged capability response lists its capabilities`() throws {
+            let response = try IETF.RFC.`3501`.Response.Test.parse("* CAPABILITY IMAP4rev1 IDLE\r\n")
+
+            #expect(response == .untagged(.capability(["IMAP4rev1", "IDLE"])))
+        }
+
+        @Test
+        func `a response in a slice of a larger buffer parses`() throws {
+            let buffer = [Byte](utf8: "x* 23 EXISTS\r\n")
+
+            #expect(try IETF.RFC.`3501`.Response(binary: buffer.dropFirst()) == .untagged(.exists(23)))
+        }
+
+        @Test
         func `a tagged completion parses`() throws {
             #expect(
                 try IETF.RFC.`3501`.Response.Test.parse("A1 OK [READ-ONLY] EXAMINE completed\r\n")

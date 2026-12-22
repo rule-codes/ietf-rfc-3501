@@ -10,4 +10,7 @@
             }
         }
     }
+
+    extension IETF.RFC.`3501`.Response.Stream: Swift.Equatable {}
+    extension IETF.RFC.`3501`.Response.Stream: Swift.Hashable {}
 #endif
