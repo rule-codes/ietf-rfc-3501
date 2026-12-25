@@ -12,26 +12,38 @@
         }
 
         mutating func append(_ bytes: [Byte]) {
-            buffer.reserveCapacity(buffer.count + bytes.count)
-            for byte in bytes { buffer.append(byte.bitPattern) }
+            discard()
+            buffer.append(contentsOf: bytes.lazy.map(\.bitPattern))
         }
 
         public mutating func next() -> [Byte]? {
-            guard let end = Self.end(of: buffer) else { return nil }
-            let response = buffer[..<end].map(Byte.init(bitPattern:))
-            buffer.removeFirst(end)
+            guard let end = end() else { return nil }
+            let response = buffer[start..<end].map(Byte.init(bitPattern:))
+            start = end
+            line = end
+            searched = end
             return response
         }
 
-        static func end(of bytes: [UInt8]) -> Int? {
-            var position = bytes.startIndex
-            while position < bytes.endIndex {
-                guard let lineFeed = bytes[position...].firstIndex(of: 0x0A) else { return nil }
-                let lineEnd = lineFeed > position && bytes[lineFeed - 1] == 0x0D ? lineFeed - 1 : lineFeed
-                guard let count = literal(bytes[position..<lineEnd]) else { return lineFeed + 1 }
-                guard count <= bytes.endIndex - lineFeed - 1 else { return nil }
-                let literalEnd = lineFeed + 1 + count
-                position = literalEnd
+        mutating func discard() {
+            guard start > 0, start >= buffer.count - start else { return }
+            buffer.removeFirst(start)
+            line -= start
+            searched -= start
+            start = 0
+        }
+
+        mutating func end() -> Int? {
+            while searched < buffer.count {
+                guard let lineFeed = buffer[searched...].firstIndex(of: 0x0A) else {
+                    searched = buffer.count
+                    return nil
+                }
+                let lineEnd = lineFeed > line && buffer[lineFeed - 1] == 0x0D ? lineFeed - 1 : lineFeed
+                guard let count = Self.literal(buffer[line..<lineEnd]) else { return lineFeed + 1 }
+                let (literalEnd, overflow) = (lineFeed + 1).addingReportingOverflow(count)
+                line = overflow ? .max : literalEnd
+                searched = line
             }
             return nil
         }

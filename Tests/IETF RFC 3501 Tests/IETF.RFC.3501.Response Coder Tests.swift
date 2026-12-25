@@ -160,6 +160,27 @@
     extension IETF.RFC.`3501`.Response.Test.`Edge Case` {
 
         @Test
+        func `the stream frames the same responses when fed one byte at a time`() {
+            let expected = ["* 1 FETCH (BODY[] {5}\r\nab\r\nc BODY[1] {2}\r\n\r\n)\r\n", "* 2 EXISTS\r\n", "A1 OK done\r\n"]
+
+            let responses = IETF.RFC.`3501`.Response.Test.responses(expected.joined().utf8.map { String(decoding: [$0], as: UTF8.self) })
+
+            #expect(responses == expected)
+        }
+
+        @Test
+        func `streams with the same unread bytes are equal`() {
+            var read = IETF.RFC.`3501`.Response.Stream()
+            read.append([Byte](utf8: "* 1 EXISTS\r\n* 2 EXI"))
+            _ = read.next()
+            var fresh = IETF.RFC.`3501`.Response.Stream()
+            fresh.append([Byte](utf8: "* 2 EXI"))
+
+            #expect(read == fresh)
+            #expect(read.hashValue == fresh.hashValue)
+        }
+
+        @Test
         func `an incomplete response stays in the stream`() {
             #expect(IETF.RFC.`3501`.Response.Test.responses(["* 1 FETCH (BODY[] {10}\r\nabc"]).isEmpty)
         }
