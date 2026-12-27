@@ -15,3 +15,10 @@ extension IETF.RFC.`3501` {
         }
     }
 }
+
+extension IETF.RFC.`3501`.Date: Swift.Comparable {
+
+    public static func < (lhs: Self, rhs: Self) -> Bool {
+        (lhs.year, lhs.month.rawValue, lhs.day) < (rhs.year, rhs.month.rawValue, rhs.day)
+    }
+}

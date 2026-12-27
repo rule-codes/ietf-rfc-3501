@@ -1,17 +1,17 @@
 [
   {
     "place": "Sources/IETF RFC 3501/Absorbed swift-rfc-3501-coder/IETF.RFC.3501.Response.Stream.swift unread precondition",
-    "digest": "47747b9f40af1d24-d3851342a79dacd9",
+    "digest": "47747b9f40af1d24-cf894da1713a7950",
     "claim": "safe",
     "reason": "`offset` is a `UInt`, so `Int(clamping: offset)` in `unread(from:)` lies between 0 and the largest `Int`: the count is never negative, and `dropFirst` takes a count larger than the slice.",
-    "writer": 9736
+    "writer": 9672
   },
   {
     "place": "Sources/IETF RFC 3501/Absorbed swift-rfc-3501-coder/IETF.RFC.3501.Response.Stream.end.swift discard precondition",
-    "digest": "4a7dcddf98d79f42-d3851342a79dacd9",
+    "digest": "4a7dcddf98d79f42-cf894da1713a7950",
     "claim": "safe",
     "reason": "`let read = buffer.count - unread` in `discard()` takes the count of a slice of `buffer` from the count of `buffer`: `unread` is `buffer.dropFirst(start)`, so `read` lies between 0 and `buffer.count`.",
-    "writer": 9736
+    "writer": 9672
   },
   {
     "place": "Sources/IETF RFC 3501/Absorbed swift-rfc-3501-coder/IETF.RFC.3501.Response.Stream.end.swift IETF.RFC.`3501`.Response.Stream.append call",

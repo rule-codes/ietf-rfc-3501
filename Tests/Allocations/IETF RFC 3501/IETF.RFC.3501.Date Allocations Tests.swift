@@ -12,6 +12,15 @@
         }
 
         @Test
+        func `IETF.RFC.3501.Date.< makes no allocation`() {
+            let earlier = IETF.RFC.`3501`.Date(year: 1996, month: .july, day: 17)
+            let later = IETF.RFC.`3501`.Date(year: 1996, month: .july, day: 18)
+            Self.record("IETF.RFC.`3501`.Date.<(_:_:)", expected: 0) {
+                Benchmark.consume(earlier < later)
+            }
+        }
+
+        @Test
         func `IETF.RFC.3501.Date.Month.init(clamping:) makes no allocation`() {
             Self.record("IETF.RFC.`3501`.Date.Month.init(clamping:)", expected: 0) {
                 Benchmark.consume(IETF.RFC.`3501`.Date.Month(clamping: 7))
