@@ -1,15 +1,17 @@
 #if Coder
+    import Byte
+
     extension IETF.RFC.`3501`.Response {
 
         public struct Stream: Sendable {
 
-            var buffer: [UInt8]
+            var buffer: [Byte]
 
             var start: Int
 
-            var line: Int
+            var line: UInt
 
-            var searched: Int
+            var searched: UInt
 
             public init() {
                 self.buffer = []
@@ -20,15 +22,24 @@
         }
     }
 
+    extension IETF.RFC.`3501`.Response.Stream {
+
+        var unread: ArraySlice<Byte> { buffer.dropFirst(start) }
+
+        func unread(from offset: UInt) -> ArraySlice<Byte> {
+            unread.dropFirst(Int(clamping: offset))
+        }
+    }
+
     extension IETF.RFC.`3501`.Response.Stream: Swift.Equatable {
         public static func == (lhs: Self, rhs: Self) -> Bool {
-            lhs.buffer[lhs.start...] == rhs.buffer[rhs.start...]
+            lhs.unread == rhs.unread
         }
     }
 
     extension IETF.RFC.`3501`.Response.Stream: Swift.Hashable {
         public func hash(into hasher: inout Hasher) {
-            hasher.combine(buffer[start...])
+            hasher.combine(unread)
         }
     }
 #endif

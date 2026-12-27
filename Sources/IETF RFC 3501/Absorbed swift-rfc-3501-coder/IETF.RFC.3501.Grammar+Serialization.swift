@@ -105,9 +105,9 @@
                 return (uid ? "UID " : "") + "SEARCH " + criteria.joined(separator: " ")
 
             case .fetch(let uid, let set, let attributes):
-                let items = attributes.map(attribute)
+                let items = attributes.map(attribute).joined(separator: " ")
                 return (uid ? "UID " : "") + "FETCH " + sequence(set) + " "
-                    + (items.count == 1 ? items[0] : "(" + items.joined(separator: " ") + ")")
+                    + (attributes.count == 1 ? items : "(" + items + ")")
             }
         }
     }

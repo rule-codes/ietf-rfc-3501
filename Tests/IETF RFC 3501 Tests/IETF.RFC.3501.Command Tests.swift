@@ -47,3 +47,12 @@ extension `IETF.RFC.3501.Command Tests`.Test.Unit {
         #expect(abbreviations.joined(separator: " ") == "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec")
     }
 }
+
+extension `IETF.RFC.3501.Command Tests`.Test.Unit {
+
+    @Test
+    func `the largest and smallest month numbers are clamped`() {
+        #expect(IETF.RFC.`3501`.Date.Month(clamping: Int.min) == .january)
+        #expect(IETF.RFC.`3501`.Date.Month(clamping: UInt64.max) == .december)
+    }
+}

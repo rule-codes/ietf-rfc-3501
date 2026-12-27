@@ -1,0 +1,30 @@
+[
+  {
+    "place": "Sources/IETF RFC 3501/Absorbed swift-rfc-3501-coder/IETF.RFC.3501.Response.Stream.swift unread precondition",
+    "digest": "47747b9f40af1d24-d3851342a79dacd9",
+    "claim": "safe",
+    "reason": "`offset` is a `UInt`, so `Int(clamping: offset)` in `unread(from:)` lies between 0 and the largest `Int`: the count is never negative, and `dropFirst` takes a count larger than the slice.",
+    "writer": 9736
+  },
+  {
+    "place": "Sources/IETF RFC 3501/Absorbed swift-rfc-3501-coder/IETF.RFC.3501.Response.Stream.end.swift discard precondition",
+    "digest": "4a7dcddf98d79f42-d3851342a79dacd9",
+    "claim": "safe",
+    "reason": "`let read = buffer.count - unread` in `discard()` takes the count of a slice of `buffer` from the count of `buffer`: `unread` is `buffer.dropFirst(start)`, so `read` lies between 0 and `buffer.count`.",
+    "writer": 9736
+  },
+  {
+    "place": "Sources/IETF RFC 3501/Absorbed swift-rfc-3501-coder/IETF.RFC.3501.Response.Stream.end.swift IETF.RFC.`3501`.Response.Stream.append call",
+    "digest": "58a5a96a8b8cd8c9",
+    "claim": "unnoticeable",
+    "reason": "`discard()` only frees the bytes before `start`, which `unread` leaves out of every result: without it the stream gives the same responses and is equal to the same streams, and only holds more memory.",
+    "writer": 9736
+  },
+  {
+    "place": "Sources/IETF RFC 3501/Absorbed swift-rfc-3501-coder/IETF.RFC.3501.Response.Stream.end.swift IETF.RFC.`3501`.Response.Stream.discard comparison",
+    "digest": "e22428606803fb69",
+    "claim": "unnoticeable",
+    "reason": "Where `read` equals `unread` the change only puts off freeing the read bytes to a later `append`: `unread`, from which every result is made, is the same, and only the memory held differs.",
+    "writer": 9736
+  }
+]

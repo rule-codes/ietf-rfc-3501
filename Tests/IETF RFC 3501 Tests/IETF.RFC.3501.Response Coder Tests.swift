@@ -212,4 +212,173 @@
             }
         }
     }
+
+    extension IETF.RFC.`3501`.Response.Test.Unit {
+
+        @Test
+        func `every status parses in any case`() throws {
+            let statuses: [(String, IETF.RFC.`3501`.Response.Status)] = [("ok", .ok), ("No", .no), ("BAD", .bad), ("PREAUTH", .preauth), ("BYE", .bye)]
+            for (word, status) in statuses {
+                #expect(try IETF.RFC.`3501`.Response.Test.parse("* \(word)  text\r\n") == .untagged(.condition(.init(status: status, code: nil, text: "text"))))
+            }
+        }
+
+        @Test
+        func `every response code parses`() throws {
+            let codes: [(String, IETF.RFC.`3501`.Response.Code)] = [
+                ("ALERT", .alert), ("READ-WRITE", .readWrite), ("UIDNEXT 4392", .uidNext(4392)), ("UNSEEN  12", .unseen(12)),
+                ("TRYCREATE", .other("TRYCREATE")), ("BADCHARSET (UTF-8)", .other("BADCHARSET (UTF-8)")),
+                ("UIDVALIDITY 1 more", .uidValidity(1)),
+            ]
+            for (text, code) in codes {
+                #expect(try IETF.RFC.`3501`.Response.Test.parse("* OK [\(text)]  done\r\n") == .untagged(.condition(.init(status: .ok, code: code, text: "done"))))
+            }
+        }
+
+        @Test
+        func `message counts parse`() throws {
+            #expect(try IETF.RFC.`3501`.Response.Test.parse("* 0 EXISTS\r\n") == .untagged(.exists(0)))
+            #expect(try IETF.RFC.`3501`.Response.Test.parse("* 5 RECENT\r\n") == .untagged(.recent(5)))
+            #expect(try IETF.RFC.`3501`.Response.Test.parse("* 9 EXPUNGE\r\n") == .untagged(.expunge(9)))
+            #expect(try IETF.RFC.`3501`.Response.Test.parse("* 3 VANISHED x\r\n") == .untagged(.other("3 VANISHED  x")))
+        }
+
+        @Test
+        func `extra spaces in lists are read over`() throws {
+            #expect(try IETF.RFC.`3501`.Response.Test.parse("* FLAGS  (  \\Seen  \\Draft  )\r\n") == .untagged(.flags(["\\Seen", "\\Draft"])))
+            #expect(try IETF.RFC.`3501`.Response.Test.parse("* 1 FETCH  (  UID 3  FLAGS ()  )\r\n") == .untagged(.fetch(1, [.uid(3), .flags([])])))
+        }
+
+        @Test
+        func `a fetch parses its date, sections and absent data`() throws {
+            let response = try IETF.RFC.`3501`.Response.Test.parse(
+                "* 1 FETCH (INTERNALDATE \"17-Jul-1996 02:44:25 -0700\" BODY[HEADER] NIL BODY[TEXT] \"t\" BODY.PEEK[HEADER.FIELDS  (TO)] \"\" BODY (NIL))\r\n"
+            )
+            let time = IETF.RFC.`3501`.Date.Time(date: .init(year: 1996, month: .july, day: 17), hour: 2, minute: 44, second: 25, zone: -420)
+
+            #expect(
+                response
+                    == .untagged(
+                        .fetch(
+                            1,
+                            [
+                                .internalDate(time),
+                                .body(.header, origin: nil, data: nil),
+                                .body(.text, origin: nil, data: [Byte](utf8: "t")),
+                                .body(.headerFields(["TO"]), origin: nil, data: []),
+                                .other("BODY", [Byte](utf8: "(NIL)")),
+                            ]
+                        )
+                    )
+            )
+        }
+
+        @Test
+        func `a raw value keeps its spaces, escapes and literals`() throws {
+            for value in ["(  a  (b) )", #""a \" ) b""#, "{4}\r\n) (x", "[", "x"] {
+                #expect(try IETF.RFC.`3501`.Response.Test.parse("* 1 FETCH (X \(value) UID 3)\r\n") == .untagged(.fetch(1, [.other("X", [Byte](utf8: value)), .uid(3)])))
+            }
+        }
+
+        @Test
+        func `a mailbox name may be quoted with escapes or be a literal`() throws {
+            for name in [#""a\"\\b""#, "{4}\r\na\"\\b", "{4+}\na\"\\b"] {
+                #expect(
+                    try IETF.RFC.`3501`.Response.Test.parse("* LSUB () \".\" \(name)\r\n")
+                        == .untagged(.list(.init(attributes: [], delimiter: ".", mailbox: .init(rawValue: #"a"\b"#))))
+                )
+            }
+        }
+
+        @Test
+        func `a literal may end the response`() throws {
+            #expect(
+                try IETF.RFC.`3501`.Response.Test.parse("* LIST () NIL {5}\r\nINBOX")
+                    == .untagged(.list(.init(attributes: [], delimiter: nil, mailbox: .inbox)))
+            )
+        }
+
+        @Test
+        func `text that is not UTF-8 is repaired`() throws {
+            let response = try IETF.RFC.`3501`.Response(binary: [Byte](utf8: "+ a") + [Byte(bitPattern: 0xFF)] + [Byte](utf8: "é\r\n"))
+
+            #expect(response == .continuation("a\u{FFFD}é"))
+        }
+
+        @Test
+        func `the stream takes a slice`() {
+            var stream = IETF.RFC.`3501`.Response.Stream()
+            stream.append([Byte](utf8: "x* 1 EXISTS\r\n").dropFirst())
+
+            #expect(stream.next() == [Byte](utf8: "* 1 EXISTS\r\n"))
+            #expect(stream.next() == nil)
+        }
+
+        @Test
+        func `the stream frames literals after a bare line feed and with a plus`() {
+            let expected = ["* X {2}\n\n\n)\n", "* X {2+}\r\n\n\n)\r\n", "\n"]
+
+            #expect(IETF.RFC.`3501`.Response.Test.responses([expected.joined()]) == expected)
+        }
+
+        @Test
+        func `braces that hold no number are no literal`() {
+            let expected = ["* X {}\r\n", "* X {a1}\r\n", "* X 1}\r\n", "* X {+}\r\n", "* X {1\r\n"]
+
+            #expect(IETF.RFC.`3501`.Response.Test.responses([expected.joined()]) == expected)
+        }
+    }
+
+    extension IETF.RFC.`3501`.Response.Test.`Edge Case` {
+
+        @Test
+        func `a literal longer than any buffer never completes`() {
+            for count in [UInt64(Int64.max), UInt64.max] {
+                #expect(IETF.RFC.`3501`.Response.Test.responses(["* 1 EXISTS\r\n", "* X {\(count)}\r\n", "a\r\n", "b\r\n"]) == ["* 1 EXISTS\r\n"])
+            }
+        }
+
+        @Test
+        func `values nest up to 128 deep`() throws {
+            func response(_ depth: Int) -> String {
+                "* 1 FETCH (X " + String(repeating: "(", count: depth) + "  " + String(repeating: ")", count: depth) + ")\r\n"
+            }
+
+            #expect(throws: Never.self) { try IETF.RFC.`3501`.Response.Test.parse(response(128)) }
+            #expect(throws: IETF.RFC.`3501`.Response.Error.malformed("value nesting limit")) {
+                try IETF.RFC.`3501`.Response.Test.parse(response(129))
+            }
+        }
+
+        @Test(
+            arguments: [
+                ("", .malformed("missing tag")),
+                ("A1", .expected(0x20, at: 2)),
+                ("*x", .expected(0x20, at: 1)),
+                ("* 1 FETCH (X ", .malformed("missing value")),
+                ("* 1 FETCH (X (a ", .malformed("missing value")),
+                ("* 1 FETCH (UID 1", .malformed("unterminated FETCH")),
+                ("* 1 FETCH (UID 1 \r\n", .expected(0x20, at: 17)),
+                ("* 1 FETCH (UID x)", .expectedNumber(at: 15)),
+                ("* 1 FETCH (UID 4294967296)", .expectedNumber(at: 15)),
+                ("* 1 FETCH (BODY[]<0 NIL)", .expected(0x3E, at: 19)),
+                ("* 1 FETCH (BODY[1] NIL)", .malformed("unsupported section 1")),
+                ("* 1 FETCH (BODY[] x)", .expectedString(at: 19)),
+                ("* 1 FETCH (INTERNALDATE \"now\")", .malformed("invalid INTERNALDATE now")),
+                ("* FLAGS (a", .malformed("unterminated list")),
+                ("* FLAGS (a\r\n", .malformed("unterminated list")),
+                ("* FLAGS (a\n", .malformed("unterminated list")),
+                ("* LIST () \"a", .expected(0x22, at: 12)),
+                ("* LIST () \"\\", .malformed("unterminated quoted string")),
+                ("* LIST () {2}\r\na", .malformed("literal runs past the response")),
+                ("* SEARCH 0", .malformed("invalid SEARCH identifiers")),
+                ("* OK [ALERT", .expected(0x5D, at: 11)),
+            ] as [(String, IETF.RFC.`3501`.Response.Error)]
+        )
+        func `a response with a wrong part is refused at its place`(text: String, error: IETF.RFC.`3501`.Response.Error) {
+            #expect(throws: error) {
+                try IETF.RFC.`3501`.Response.Test.parse(text)
+            }
+        }
+    }
 #endif

@@ -92,13 +92,10 @@
         }
 
         mutating func bodyEnd() throws(IETF.RFC.`3501`.Response.Error) {
-            spaces()
-            while current != 0x29 {
-                guard current != nil, !isAtEnd else { throw .malformed("unterminated body structure") }
+            while !skip(0x29) {
+                guard !isAtEnd else { throw .malformed("unterminated body structure") }
                 _ = try value()
-                spaces()
             }
-            try expect(0x29)
         }
     }
 #endif

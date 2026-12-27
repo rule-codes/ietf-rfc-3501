@@ -13,47 +13,48 @@
 
         mutating func append(_ bytes: [Byte]) {
             discard()
-            buffer.append(contentsOf: bytes.lazy.map(\.bitPattern))
+            buffer.append(contentsOf: bytes)
         }
 
         public mutating func next() -> [Byte]? {
-            guard let end = end() else { return nil }
-            let response = buffer[start..<end].map(Byte.init(bitPattern:))
-            start = end
-            line = end
-            searched = end
-            return response
-        }
-
-        mutating func discard() {
-            guard start > 0, start >= buffer.count - start else { return }
-            buffer.removeFirst(start)
-            line -= start
-            searched -= start
-            start = 0
-        }
-
-        mutating func end() -> Int? {
-            while searched < buffer.count {
-                guard let lineFeed = buffer[searched...].firstIndex(of: 0x0A) else {
-                    searched = buffer.count
+            while true {
+                let tail = unread(from: searched)
+                guard let lineFeed = tail.firstIndex(where: { $0.bitPattern == 0x0A }) else {
+                    searched = max(searched, UInt(unread.count))
                     return nil
                 }
-                let lineEnd = lineFeed > line && buffer[lineFeed - 1] == 0x0D ? lineFeed - 1 : lineFeed
-                guard let count = Self.literal(buffer[line..<lineEnd]) else { return lineFeed + 1 }
-                let (literalEnd, overflow) = (lineFeed + 1).addingReportingOverflow(count)
+                let ending = tail[lineFeed...]
+                let following = ending.dropFirst()
+                let ended = unread.dropLast(following.count)
+                guard let count = Self.literal(unread(from: line).dropLast(ending.count)) else {
+                    start = following.startIndex
+                    line = 0
+                    searched = 0
+                    return Array(ended)
+                }
+                let (literalEnd, overflow) = UInt(ended.count).addingReportingOverflow(count)
                 line = overflow ? .max : literalEnd
                 searched = line
             }
-            return nil
         }
 
-        static func literal(_ line: ArraySlice<UInt8>) -> Int? {
-            guard line.last == 0x7D, let open = line.lastIndex(of: 0x7B) else { return nil }
-            let inner = line[(open + 1)..<(line.endIndex - 1)]
-            let digits = inner.last == 0x2B ? inner.dropLast() : inner
-            guard !digits.isEmpty, digits.allSatisfy({ $0 >= 0x30 && $0 <= 0x39 }) else { return nil }
-            return Int(String(decoding: digits, as: UTF8.self))
+        mutating func discard() {
+            let unread = self.unread.count
+            let read = buffer.count - unread
+            guard read >= unread else { return }
+            buffer.removeFirst(read)
+            start = 0
+        }
+
+        static func literal(_ line: ArraySlice<Byte>) -> UInt? {
+            var digits = line
+            if digits.last?.bitPattern == 0x0D { digits = digits.dropLast() }
+            guard digits.last?.bitPattern == 0x7D else { return nil }
+            digits = digits.dropLast()
+            if digits.last?.bitPattern == 0x2B { digits = digits.dropLast() }
+            let number = digits.suffix(digits.reversed().prefix { $0.bitPattern >= 0x30 && $0.bitPattern <= 0x39 }.count)
+            guard digits.dropLast(number.count).last?.bitPattern == 0x7B else { return nil }
+            return UInt(String(decoding: number, as: UTF8.self))
         }
     }
 #endif

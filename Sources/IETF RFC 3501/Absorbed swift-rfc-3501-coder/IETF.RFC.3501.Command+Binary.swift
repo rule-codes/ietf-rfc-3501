@@ -17,9 +17,6 @@
                 }
             }
             let line = (try tag.serialized()) + " " + (try IETF.RFC.`3501`.Grammar.command(command)) + "\r\n"
-            guard !line.dropLast(2).contains(where: { $0 == "\r" || $0 == "\n" }) else {
-                throw .unquotable("embedded line break")
-            }
             self = line.utf8.map(Byte.init(bitPattern:))
         }
     }

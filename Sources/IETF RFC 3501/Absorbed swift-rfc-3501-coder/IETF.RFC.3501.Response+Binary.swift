@@ -5,18 +5,13 @@
 
         public init<Bytes: Swift::Collection>(binary input: Bytes) throws(IETF.RFC.`3501`.Response.Error) where Bytes.Element == Byte {
             var scanner = IETF.RFC.`3501`.Response.Scanner(input)
-            switch scanner.current {
-            case 0x2B:
-                scanner.position += 1
+            if scanner.skip(0x2B) {
                 scanner.spaces()
                 self = .continuation(scanner.rest())
-
-            case 0x2A:
-                scanner.position += 1
+            } else if scanner.skip(0x2A) {
                 try scanner.expect(0x20)
                 self = .untagged(try scanner.data())
-
-            default:
+            } else {
                 let tag = scanner.atom()
                 guard !tag.isEmpty else { throw .malformed("missing tag") }
                 try scanner.expect(0x20)
@@ -67,7 +62,7 @@
                 let detail = atom(stoppingAt: Self.codeDetailStops)
                 code = .other(detail.isEmpty ? name : name + " " + detail)
             }
-            while let byte = current, byte != 0x5D, !isAtEnd { position += 1 }
+            _ = run { !Self.codeDetailStops.contains($0) }
             try expect(0x5D)
             return code
         }
@@ -130,12 +125,11 @@
             try expect(0x28)
             var items: [IETF.RFC.`3501`.Fetch.Item] = []
             spaces()
-            while current != 0x29 {
+            while !skip(0x29) {
                 guard current != nil else { throw .malformed("unterminated FETCH") }
                 items.append(try item())
                 spaces()
             }
-            try expect(0x29)
             return items
         }
 
@@ -147,7 +141,7 @@
                 let origin = try skip(0x3C) ? number() : nil
                 if origin != nil { try expect(0x3E) }
                 try expect(0x20)
-                return .body(section, origin: origin, data: try nstring().map { $0.map(Byte.init(bitPattern:)) })
+                return .body(section, origin: origin, data: try nstring())
 
             case "UID":
                 try expect(0x20)
@@ -171,7 +165,7 @@
 
             default:
                 try expect(0x20)
-                return .other(name, try value().map(Byte.init(bitPattern:)))
+                return .other(name, try value())
             }
         }
 

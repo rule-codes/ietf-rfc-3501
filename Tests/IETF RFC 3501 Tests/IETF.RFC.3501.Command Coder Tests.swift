@@ -98,4 +98,66 @@
             }
         }
     }
+
+    extension `IETF.RFC.3501.Command Tests`.Test.Unit {
+
+        @Test
+        func `every search key has its exact form`() throws {
+            let day = IETF.RFC.`3501`.Date(year: 2024, month: .march, day: 1)
+            let line = try `IETF.RFC.3501.Command Tests`.Test.line(
+                .search(
+                    uid: false,
+                    [
+                        .all, .body("a"), .text("b"), .header("X-Id", "c d"), .before(day), .on(day),
+                        .uid(IETF.RFC.`3501`.SequenceSet([4, 9])), .smaller(10),
+                    ]
+                )
+            )
+
+            #expect(line == "A1 SEARCH ALL BODY a TEXT b HEADER X-Id \"c d\" BEFORE 1-Mar-2024 ON 1-Mar-2024 UID 4,9 SMALLER 10\r\n")
+        }
+
+        @Test
+        func `every fetch attribute has its exact form`() throws {
+            let line = try `IETF.RFC.3501.Command Tests`.Test.line(
+                .fetch(
+                    uid: false,
+                    .all,
+                    [.flags, .internalDate, .envelope, .bodyStructure, .body(.header, peek: false), .body(.text, peek: true)]
+                )
+            )
+
+            #expect(line == "A1 FETCH 1:* (FLAGS INTERNALDATE ENVELOPE BODYSTRUCTURE BODY[HEADER] BODY.PEEK[TEXT])\r\n")
+        }
+
+        @Test
+        func `noop has its exact form`() throws {
+            #expect(try `IETF.RFC.3501.Command Tests`.Test.line(.noop) == "A1 NOOP\r\n")
+        }
+
+        @Test
+        func `list quotes wildcards in the reference only`() throws {
+            #expect(try `IETF.RFC.3501.Command Tests`.Test.line(.list(reference: "Work%", pattern: "a%")) == "A1 LIST \"Work%\" a%\r\n")
+            #expect(try `IETF.RFC.3501.Command Tests`.Test.line(.list(reference: "Work", pattern: "")) == "A1 LIST Work \"\"\r\n")
+        }
+
+        @Test
+        func `control characters are quoted`() throws {
+            #expect(try `IETF.RFC.3501.Command Tests`.Test.line(.login(user: "\u{1F}", password: "\u{7F}")) == "A1 LOGIN \"\u{1F}\" \"\u{7F}\"\r\n")
+            #expect(try `IETF.RFC.3501.Command Tests`.Test.line(.login(user: "\u{01}", password: "")) == "A1 LOGIN \"\u{01}\" \"\"\r\n")
+        }
+    }
+
+    extension `IETF.RFC.3501.Command Tests`.Test.`Edge Case` {
+
+        @Test
+        func `a fetch without messages or attributes is refused`() {
+            #expect(throws: IETF.RFC.`3501`.Command.Error.unquotable("empty FETCH")) {
+                try `IETF.RFC.3501.Command Tests`.Test.line(.fetch(uid: true, IETF.RFC.`3501`.SequenceSet([]), [.uid]))
+            }
+            #expect(throws: IETF.RFC.`3501`.Command.Error.unquotable("empty FETCH")) {
+                try `IETF.RFC.3501.Command Tests`.Test.line(.fetch(uid: true, .all, []))
+            }
+        }
+    }
 #endif

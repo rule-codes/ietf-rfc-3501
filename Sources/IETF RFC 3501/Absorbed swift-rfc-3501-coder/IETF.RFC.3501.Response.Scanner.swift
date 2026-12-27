@@ -5,9 +5,7 @@
 
         struct Scanner {
 
-            let bytes: [Byte]
-
-            var position: Int
+            var remaining: ArraySlice<Byte>
         }
     }
 #endif

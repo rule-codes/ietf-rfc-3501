@@ -19,11 +19,7 @@ extension IETF.RFC.`3501`.Date {
 extension IETF.RFC.`3501`.Date.Month {
 
     public init(clamping number: some BinaryInteger) {
-        switch number {
-        case ..<1: self = .january
-        case 12...: self = .december
-        default: self = Self.allCases[Int(number) - 1]
-        }
+        self = Self(rawValue: Int(clamping: number)) ?? (number > 0 ? .december : .january)
     }
 }
 
