@@ -1,5 +1,7 @@
 # ietf-rfc-3501
 
+An independent implementation of IETF RFC 3501. Not affiliated with, endorsed by or certified by the IETF.
+
 Use this package when you need to write IMAP4rev1 command lines or read server responses yourself, for a client that reads mail without changing it.
 
 Class: standard.
@@ -10,10 +12,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/ietf-rfc-3501", branch: "main")`
 - `.product(name: "IETF RFC 3501", package: "ietf-rfc-3501")`
-
-Module `Either` here has the same name as the one of pointfreeco/swift-prelude; to use both, write:
-
-`.product(name: "Either", package: "swift-prelude", moduleAliases: ["Either": "PointFreeEither"])`
 
 Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; to use both, write:
 
