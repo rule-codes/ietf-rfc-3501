@@ -17,7 +17,7 @@
                 }
             }
             let line = (try tag.serialized()) + " " + (try IETF.RFC.`3501`.Grammar.command(command)) + "\r\n"
-            self = line.utf8.map(Byte.init(bitPattern:))
+            self = [Byte](bitPatterns: line.utf8)
         }
     }
 #endif

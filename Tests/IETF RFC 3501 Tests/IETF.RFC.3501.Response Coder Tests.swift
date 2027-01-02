@@ -24,7 +24,7 @@
                 for chunk in chunks {
                     stream.append([Byte](utf8: chunk))
                     while let response = stream.next() {
-                        responses.append(String(decoding: response.map(\.bitPattern), as: UTF8.self))
+                        responses.append(String(decoding: response, as: UTF8.self))
                     }
                 }
                 return responses
